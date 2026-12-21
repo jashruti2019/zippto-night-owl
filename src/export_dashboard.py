@@ -1,10 +1,26 @@
 """Pack every clean order into the single-file dashboard (docs/index.html) and write the clean CSV used by Streamlit."""
 
-import base64, gzip, json
+import base64, gzip, json, sqlite3
 import numpy as np, pandas as pd
 from pipeline import ROOT
 
 CITIES = ["Bengaluru", "Mumbai", "Gurugram", "Hyderabad"]
+
+
+def build_chat_db(orders, users):
+    """A small SQLite file for the chat, so the hosted app opens it instead of loading every row into memory."""
+    path = ROOT / "data/ask.db"
+    path.unlink(missing_ok=True)
+    db = sqlite3.connect(path)
+    orders.drop(columns=["order_id", "created_ist", "variable_cm", "store_cost_alloc"]).to_sql(
+        "orders", db, index=False
+    )
+    users.to_sql("users", db, index=False)
+    pd.read_csv(ROOT / "outputs/forecast_4_weeks.csv").to_sql("forecast", db, index=False)
+    pd.read_csv(ROOT / "outputs/cleaning_waterfall.csv").to_sql("cleaning", db, index=False)
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
 
 
 def export(con):
@@ -99,3 +115,4 @@ def export(con):
     u[["customer_id", "city", "experiment_group"]].to_csv(
         ROOT / "data/users.csv.gz", index=False, compression=dict(method="gzip", compresslevel=9, mtime=0)
     )
+    build_chat_db(d, u[["customer_id", "city", "experiment_group"]])

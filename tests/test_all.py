@@ -135,7 +135,7 @@ def test_dashboard():
 def test_ask():
     import ask_data as A
 
-    con = A.connect(R / "data/orders_clean.csv.gz", R / "data/users.csv.gz")
+    con = A.connect(R / "data/ask.db")
     q = json.load(open(R / "outputs/results.json", encoding="utf-8"))["questions"]
     first = lambda s, **k: A.ask(con, s, **k)["table"]
     assert first("Which city loses the most per night order?").iloc[0].tolist()[:2] == ["Hyderabad", -52.14]

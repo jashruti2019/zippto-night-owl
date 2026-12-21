@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 SCHEMA = """Table orders: one row per clean, delivered order.
-order_id, customer_id, store_id, city ('Bengaluru','Mumbai','Gurugram','Hyderabad'), created_ist, order_date, week (1-16), hour (0-23, IST),
+customer_id, store_id, city ('Bengaluru','Mumbai','Gurugram','Hyderabad'), order_date, week (1-16), hour (0-23, IST),
 hour_band ('Night 00-04','Morning 06-12','Afternoon 12-17','Evening 17-22','Late 22-24'), is_night (0/1), since_launch (0/1, launch = week 9),
 experiment_group ('free_delivery','control'), gmv, discount, delivery_fee, refund_gmv, promised_minutes, delivered_minutes, on_time (0/1),
 contribution_margin (per order, after rider, packaging and night store cost).
@@ -410,15 +410,10 @@ def experiment_sql(dims, where, scope):
     )
 
 
-def connect(csv_path, users_path, outputs=None):
-    con = sqlite3.connect(":memory:", check_same_thread=False)
-    pd.read_csv(csv_path).to_sql("orders", con, index=False)
-    pd.read_csv(users_path).to_sql("users", con, index=False)
-    outputs = Path(outputs or Path(__file__).parent / "outputs")
-    pd.read_csv(outputs / "forecast_4_weeks.csv").to_sql("forecast", con, index=False)
-    pd.read_csv(outputs / "cleaning_waterfall.csv").to_sql("cleaning", con, index=False)
-    con.execute("CREATE INDEX i1 ON orders(since_launch,is_night)")
-    con.commit()
+def connect(db_path):
+    """Open the ready-made database read-only. Nothing is loaded up front, so a small server can start at once."""
+    uri = Path(db_path).resolve().as_uri() + "?mode=ro&immutable=1"
+    con = sqlite3.connect(uri, uri=True, check_same_thread=False)
     lock(con)
     return con
 

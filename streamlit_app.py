@@ -19,9 +19,9 @@ def dashboard_html():
     return (ROOT / "docs/index.html").read_text(encoding="utf-8")
 
 
-@st.cache_resource(show_spinner="Loading 316,981 clean orders…")
+@st.cache_resource(show_spinner=False)
 def database():
-    return connect(ROOT / "data/orders_clean.csv.gz", ROOT / "data/users.csv.gz")
+    return connect(ROOT / "data/ask.db")
 
 
 def secret(name):
