@@ -1,0 +1,6 @@
+step,rows_after,change
+Raw rows,340249,0
+Remove duplicates,336547,-3702
+Remove test orders,335647,-900
+Move refunds to their parent order,325642,-10005
+Remove cancelled orders,316981,-8661

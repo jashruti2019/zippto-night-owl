@@ -1,0 +1,7 @@
+issue,raw_rows_affected,what_we_found,fix
+Duplicate order rows,3702,"1,133 are exact copies. The other 2,569 differ in city spelling or were logged by both systems (1,547 pairs, one UTC and one IST).","Keep one row per order_id. All pairs agree on amount, status and IST time, so either copy gives the same answer."
+UTC and IST mixed,102224,Every legacy_pos row ends in 'Z' (UTC). App rows are IST.,"Add 5h30m to rows ending in 'Z', then derive date, hour, week and night."
+City spellings,102359,"13 spellings for 4 cities. 20,665 rows also carry a trailing space.","Trim, lower-case, map. Checked against the store's city: 0 mismatches."
+Test orders,917,"is_test = True, ids start with T, customer C_TEST_QA, GMV ₹1.",Removed (900 left after de-duplication).
+Refunds as negative rows,10128,"10,005 after de-duplication, id = order id + '-R', stamped exactly 6 hours after the order.",Joined to the parent order and stored as refund_gmv. Never counted as orders.
+Cancelled orders,8793,"8,661 after removing duplicates and tests.",Excluded: the questions ask for delivered orders.

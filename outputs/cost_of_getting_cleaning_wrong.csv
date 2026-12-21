@@ -1,0 +1,6 @@
+mistake,effect
+Leave UTC rows unconverted,"Night orders since launch: 23,837 instead of 29,343, plus 3,438 impossible night orders before launch"
+Drop only exact duplicate rows,"1,133 removed instead of 3,702. 2,569 orders counted twice"
+Use the refund row's own timestamp,"Night refund rate 3.71% instead of 2.72%: all 1,357 night refunds land in the day, and 2,946 evening refunds land in the night"
+Map city names without trimming,"20,665 rows fall out of the city tables"
+Leave out night store cost,Night margin looks like +₹48.71 per order instead of -₹21.52

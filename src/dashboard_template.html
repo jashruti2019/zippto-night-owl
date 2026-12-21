@@ -1,0 +1,1546 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zippto Night Owl dashboard</title>
+    <meta
+      name="claude:search"
+      content="An interactive business dashboard on whether late-night grocery delivery makes money. It opens on a teal night skyline where each building is a store and lit windows are orders, with a what-if simulator for fees and store closures. Below, on white, filters by city, hour, week and experiment group drive KPIs, weekly trends, a cost waterfall, a 24-hour clock, an A/B test chart and a city to store to hour drill-down."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
+    />
+    <style>
+      /* One palette in every theme: the page starts at midnight and ends in daylight. */
+      :root {
+        color-scheme: light;
+        --night: #0c2a33;
+        --night2: #143b46;
+        --dark-win: #24505c;
+        --lit: #ffd27a;
+        --gain: #7be0bd;
+        --glow: #ff8f70;
+        --moon: #f3ead2;
+        --bg: #fff;
+        --ink: #0c2a33;
+        --mute: #526a71;
+        --line: #d9e2e2;
+        --plane: #eef4f3;
+        --mark: #ffd27a;
+        --bad: #bf3d1d;
+        --s1: #257de0;
+        --s2: #f47230;
+        --s3: #00b894;
+        --s4: #f2a600;
+        --free: #6a4ce2;
+        --ctl: #87969a;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 "Schibsted Grotesk",
+          Inter,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .w {
+        max-width: 1240px;
+        margin: auto;
+        padding-inline: max(16px, 3vw);
+      }
+      h1 {
+        font-size: clamp(32px, 4.8vw, 52px);
+        line-height: 1.05;
+        font-weight: 800;
+        margin: 0;
+        letter-spacing: -0.025em;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 23px;
+        line-height: 1.2;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      p {
+        margin: 0.4em 0;
+        max-width: 68ch;
+      }
+      .m {
+        color: var(--mute);
+        font-size: 14px;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 44px;
+        padding: 0 12px;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--s1);
+        outline-offset: 2px;
+      }
+      .neg {
+        color: var(--bad);
+      }
+      svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      #night {
+        background: var(--night);
+        color: #eaf3f2;
+        padding-top: 38px;
+      }
+      #night .intro {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        gap: 16px 48px;
+        align-items: end;
+      }
+      #night .intro p {
+        margin: 0;
+        color: #c3d6d7;
+        font-size: 17px;
+      }
+      #sky {
+        height: 300px;
+        margin-top: 6px;
+      }
+      .win {
+        transition: fill 0.35s;
+      }
+      #street {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-top: 3px solid #3b6974;
+      }
+      #street button {
+        background: none;
+        border: 0;
+        border-radius: 0;
+        color: inherit;
+        text-align: center;
+        padding: 10px 4px 14px;
+        line-height: 1.35;
+      }
+      #street button:hover {
+        background: var(--night2);
+      }
+      #street b {
+        display: block;
+        font-size: 17px;
+      }
+      #street span {
+        display: block;
+        font-size: 14px;
+        color: #c3d6d7;
+      }
+      #street .r {
+        color: var(--glow);
+        font-weight: 600;
+      }
+      #street .r.up {
+        color: var(--gain);
+      }
+    </style>
+    <header id="night">
+      <div class="w">
+        <div class="intro">
+          <h1>Night delivery loses ₹21.52 an order. These windows show why.</h1>
+          <p>
+            Each building is a city's average night store. One window is one order a night, and the store
+            breaks even when every window is lit. Bengaluru comes close. Gurugram and Hyderabad sit half dark.
+          </p>
+        </div>
+        <svg
+          id="sky"
+          role="img"
+          aria-label="Four stores drawn as buildings. Lit windows are the orders each gets per night; dark windows are the orders it still needs to break even."
+        ></svg>
+        <div id="street" class="num"></div>
+      </div>
+      <style>
+        #sim {
+          background: var(--night2);
+          padding-block: 24px 28px;
+        }
+        #sim .w {
+          display: grid;
+          grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+          gap: 24px 56px;
+          align-items: center;
+        }
+        #sim h2 {
+          margin-bottom: 10px;
+        }
+        #pre {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 16px;
+        }
+        #pre button {
+          background: none;
+          border-color: #5b8792;
+          color: #eaf3f2;
+        }
+        #pre button[aria-pressed="true"] {
+          background: var(--lit);
+          border-color: var(--lit);
+          color: #0c2a33;
+          font-weight: 600;
+        }
+        .ctl {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px 32px;
+        }
+        .ctl label {
+          font-size: 14px;
+          color: #c3d6d7;
+        }
+        .ctl label[for] {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          column-gap: 14px;
+          align-content: start;
+        }
+        .ctl label[for] input {
+          grid-column: 1/-1;
+        }
+        #shops label[for] {
+          display: block;
+        }
+        .ctl output {
+          float: right;
+          color: #fff;
+          font-weight: 600;
+        }
+        .ctl input[type="range"] {
+          width: 100%;
+          height: 32px;
+          accent-color: var(--lit);
+          display: block;
+          margin: 0;
+        }
+        #shops {
+          grid-column: 1/-1;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+        }
+        #shops select {
+          width: 100%;
+          background: var(--night);
+          border-color: #5b8792;
+          color: #fff;
+          font-size: 16px;
+        }
+        #cost {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          grid-column: 1/-1;
+          min-height: 44px;
+          cursor: pointer;
+        }
+        #cost input {
+          width: 20px;
+          height: 20px;
+          accent-color: var(--lit);
+          flex: none;
+        }
+        #res strong {
+          display: block;
+          font-size: clamp(38px, 5vw, 60px);
+          line-height: 1.05;
+          font-weight: 800;
+          letter-spacing: -0.03em;
+          color: var(--glow);
+        }
+        #res strong.up {
+          color: var(--gain);
+        }
+        #res p {
+          color: #c3d6d7;
+          font-size: 15px;
+        }
+        @media (max-width: 760px) {
+          #night .intro,
+          #sim .w {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          #shops {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+          #street b {
+            font-size: 14px;
+          }
+          #street span {
+            font-size: 13px;
+          }
+          .ctl {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+      </style>
+      <section id="sim">
+        <div class="w">
+          <div>
+            <h2>Can you make nights pay?</h2>
+            <div id="pre"></div>
+            <div class="ctl num">
+              <label for="fee"
+                >Night delivery fee, for everyone <output id="feeo"></output
+                ><input type="range" id="fee" min="0" max="25" step="1"
+              /></label>
+              <label for="keep"
+                >Orders kept when a store closes <output id="keepo"></output
+                ><input type="range" id="keep" min="0" max="100" step="5"
+              /></label>
+              <div id="shops"></div>
+              <label id="cost"
+                ><input type="checkbox" id="full" /> Charge Zippto the full cost of discounts and
+                refunds</label
+              >
+            </div>
+          </div>
+          <div id="res" class="num" aria-live="polite"></div>
+        </div>
+      </section>
+    </header>
+    <style>
+      #f {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--plane);
+        border-bottom: 1px solid var(--line);
+      }
+      #f .w {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        padding-block: 10px;
+        align-items: end;
+      }
+      #f label {
+        display: grid;
+        font-size: 13px;
+        color: var(--mute);
+        gap: 2px;
+        flex: 1 1 150px;
+      }
+      #f select {
+        color: var(--ink);
+        font-size: 16px;
+        width: 100%;
+      }
+      #f button {
+        flex: 0 0 auto;
+      }
+      @media (max-width: 760px) {
+        #f {
+          position: static;
+        }
+        #f label {
+          flex-basis: 44%;
+        }
+      }
+    </style>
+    <section id="f" aria-label="Filters">
+      <div class="w">
+        <label>City<select id="city"></select></label><label>Hour band<select id="band"></select></label>
+        <label>From week<select id="w0"></select></label><label>To week<select id="w1"></select></label>
+        <label
+          >Experiment group<select id="grp">
+            <option value="-1">Everyone</option>
+            <option value="1">Free delivery</option>
+            <option value="0">Control</option>
+          </select></label
+        >
+        <button id="reset">Reset</button>
+      </div>
+    </section>
+    <style>
+      #k {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 18px 24px;
+        margin-block: 28px 40px;
+      }
+      #k div {
+        border-top: 2px solid var(--ink);
+        padding-top: 10px;
+      }
+      #k span {
+        display: block;
+        font-size: 14px;
+        color: var(--mute);
+      }
+      #k strong {
+        display: block;
+        font-size: clamp(23px, 2.5vw, 31px);
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      #k small {
+        font-size: 13px;
+        color: var(--mute);
+        display: block;
+        min-height: 20px;
+      }
+      #k svg {
+        height: 30px;
+        margin-top: 8px;
+      }
+      @media (max-width: 900px) {
+        #k {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 480px) {
+        #k {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+    <main class="w">
+      <div id="k" class="num" aria-live="polite"><p>Loading 316,981 orders…</p></div>
+      <style>
+        .two {
+          display: grid;
+          grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+          gap: 40px 56px;
+          margin-bottom: 52px;
+        }
+        @media (max-width: 900px) {
+          .two {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+        .hd {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px 14px;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 8px;
+        }
+        .hd div {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .hd select {
+          font-size: 16px;
+        }
+        main svg text {
+          font-size: 13px;
+          fill: var(--mute);
+        }
+        .lg {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 16px;
+          font-size: 14px;
+          margin: 4px 0;
+        }
+        .lg i {
+          display: inline-block;
+          width: 14px;
+          height: 3px;
+          border-radius: 2px;
+          margin-right: 6px;
+          vertical-align: middle;
+        }
+        #tip {
+          position: fixed;
+          z-index: 9;
+          pointer-events: none;
+          background: var(--ink);
+          color: #fff;
+          padding: 8px 10px;
+          border-radius: 6px;
+          font-size: 13px;
+          line-height: 1.4;
+          max-width: 260px;
+          display: none;
+          white-space: pre-line;
+        }
+      </style>
+      <div class="two">
+        <section>
+          <div class="hd">
+            <h2 id="th">By week</h2>
+            <div>
+              <select id="met" aria-label="Metric"></select
+              ><select id="spl" aria-label="Split lines by">
+                <option value="n">No split</option>
+                <option value="g">Split by group</option>
+                <option value="c">Split by city</option>
+              </select>
+            </div>
+          </div>
+          <div class="lg" id="tl"></div>
+          <svg id="tr" height="300" role="img" aria-label="Weekly trend"></svg>
+        </section>
+        <style>
+          #wf {
+            display: grid;
+            gap: 7px;
+            margin-top: 16px;
+          }
+          #wf .r {
+            display: grid;
+            grid-template-columns: 104px minmax(0, 1fr) 78px;
+            gap: 10px;
+            align-items: center;
+            font-size: 15px;
+          }
+          #wf .t {
+            position: relative;
+            height: 24px;
+          }
+          #wf .t i {
+            position: absolute;
+            top: 0;
+            height: 24px;
+            border-radius: 3px;
+          }
+          #wf .t:before {
+            content: "";
+            position: absolute;
+            inset: -4px auto -4px var(--z);
+            border-left: 1px solid var(--mute);
+          }
+          #wf .v {
+            text-align: right;
+          }
+          #wf .r:last-child {
+            font-weight: 700;
+            border-top: 1px solid var(--line);
+            padding-top: 9px;
+          }
+        </style>
+        <section>
+          <h2>What one order earns and costs</h2>
+          <div id="wf" class="num"></div>
+          <p class="m">
+            Goods margin is 22% of GMV after discount. Each night store costs ₹2,300 a night, shared by that
+            night's orders.
+          </p>
+        </section>
+      </div>
+      <style>
+        #dr {
+          margin-bottom: 52px;
+        }
+        #dr table {
+          border-collapse: collapse;
+          width: 100%;
+          font-size: 15px;
+        }
+        #dr th,
+        #dr td {
+          padding: 10px 8px;
+          text-align: right;
+          border-bottom: 1px solid var(--line);
+          white-space: nowrap;
+        }
+        #dr th {
+          font-weight: 500;
+          color: var(--mute);
+          font-size: 14px;
+        }
+        #dr tbody tr:hover {
+          background: var(--plane);
+        }
+        #dr th:first-child,
+        #dr td:first-child {
+          text-align: left;
+        }
+        #dr td button {
+          min-height: 36px;
+          padding: 0;
+          border: 0;
+          background: none;
+          font-weight: 700;
+          text-decoration: underline;
+          text-underline-offset: 3px;
+        }
+        #dr .o i {
+          display: block;
+          float: left;
+          margin-top: 6px;
+          height: 10px;
+          background: var(--s1);
+          border-radius: 0 3px 3px 0;
+          margin-right: 8px;
+          vertical-align: middle;
+        }
+        .scroll {
+          overflow-x: auto;
+        }
+        #bc button {
+          min-height: 36px;
+          border: 0;
+          padding: 0 6px;
+          text-decoration: underline;
+          background: none;
+        }
+      </style>
+      <section id="dr">
+        <div class="hd">
+          <h2 id="dh">Drill down</h2>
+          <div id="bc"></div>
+        </div>
+        <div class="scroll">
+          <table class="num">
+            <thead>
+              <tr>
+                <th id="d0">City</th>
+                <th>Orders</th>
+                <th>GMV</th>
+                <th>AOV</th>
+                <th>Margin / order</th>
+                <th>Total margin</th>
+                <th>Repeat</th>
+                <th>On time</th>
+                <th id="dsn">Orders / store-night</th>
+              </tr>
+            </thead>
+            <tbody id="db"></tbody>
+          </table>
+        </div>
+        <p class="m" id="dn"></p>
+      </section>
+      <div class="two">
+        <section>
+          <h2 id="eh">Free delivery vs control: the lift fades</h2>
+          <p class="m">
+            % lift in night orders per assigned user, with 95% confidence intervals. Follows the City filter
+            only.
+          </p>
+          <svg id="ex" height="300" role="img" aria-label="Weekly experiment lift"></svg>
+          <p id="et" class="num"></p>
+        </section>
+        <section>
+          <h2>When people order</h2>
+          <p class="m">
+            Longer bars mean more orders in that hour. <b style="color: var(--bad)">Red-orange</b> hours lose
+            money, <b style="color: #1b64be">blue</b> hours make it. Ignores the Hour band filter.
+          </p>
+          <svg id="ck" height="330" role="img" aria-label="Orders around the 24-hour clock"></svg>
+        </section>
+      </div>
+    </main>
+    <style>
+      #lim {
+        background: var(--plane);
+        padding-block: 36px 40px;
+      }
+      #lim .g {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px 48px;
+        margin-top: 14px;
+      }
+      #lim h3 {
+        font-size: 17px;
+        margin: 0;
+        font-weight: 700;
+      }
+      @media (max-width: 760px) {
+        #lim .g {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      footer {
+        padding-block: 18px 40px;
+      }
+    </style>
+    <section id="lim">
+      <div class="w">
+        <h2>What this data can't settle</h2>
+        <div class="g">
+          <div>
+            <h3>Who really pays for discounts?</h3>
+            <p>
+              The cost sheet charges only 22% of each discount and nothing for refunds. Tick the full-cost box
+              in the simulator and even Bengaluru loses money.
+            </p>
+          </div>
+          <div>
+            <h3>Would customers follow a closed store?</h3>
+            <p>
+              No store has closed yet, so the “orders kept” slider is an assumption. It is the first thing
+              worth testing.
+            </p>
+          </div>
+          <div>
+            <h3>Was the split truly random?</h3>
+            <p>
+              Group sizes match, but signup age and past activity differ slightly (joint p = 0.0009).
+              Adjusting for them leaves the lift at 14.9%.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <footer class="w m">
+      Night is 00:00 to 04:00 IST. Delivered orders only, after removing duplicates, test orders and
+      cancellations. Repeat rate is the share of customers in the selection with 2 or more orders in it. On
+      time means within the promise: 15 minutes at night, 10 by day. The simulator uses the 8 weeks since
+      launch. Orders at fees between ₹0 and ₹25 are read off a straight line between the two experiment
+      groups.
+    </footer>
+    <div id="tip"></div>
+    <script id="data" type="text/plain">
+      __DATA__
+    </script>
+    <script>
+      {
+        const META = __META__,
+          $ = (i) => document.getElementById(i),
+          C = META.cities,
+          S = META.stores,
+          N = META.n,
+          BANDS = [
+            ["All hours", 0, 24],
+            ["Night 00–04", 0, 4],
+            ["Morning 06–12", 6, 12],
+            ["Afternoon 12–17", 12, 17],
+            ["Evening 17–22", 17, 22],
+            ["Late 22–24", 22, 24],
+            ["Day", 4, 24],
+          ];
+        const COL = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"],
+          inr = (v, d = 0) =>
+            (v < 0 ? "−" : "") +
+            "₹" +
+            Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }),
+          big = (v) => {
+            const a = Math.abs(v),
+              s = v < 0 ? "−" : "";
+            return a >= 1e7
+              ? s + "₹" + (a / 1e7).toFixed(2) + " cr"
+              : a >= 1e5
+                ? s + "₹" + (a / 1e5).toFixed(2) + " lakh"
+                : inr(v);
+          },
+          int = (v) => v.toLocaleString("en-IN"),
+          pc = (v) => v.toFixed(1) + "%";
+        let A,
+          B,
+          D,
+          R,
+          U,
+          store = -1,
+          st0 = { city: -1, band: 1, w0: 9, w1: 16, grp: -1 };
+        const storeCity = S.map((s) => s.c);
+        // ---- calculations: every number on the page comes from these loops over order-level rows
+        const seen = new Uint16Array(42000);
+        function calc(f) {
+          let o = {
+            n: 0,
+            gmv: 0,
+            ref: 0,
+            goods: 0,
+            fee: 0,
+            rider: 0,
+            pack: 0,
+            sc: 0,
+            ot: 0,
+            cust: 0,
+            rep: 0,
+          };
+          seen.fill(0);
+          const h0 = BANDS[f.band][1],
+            h1 = BANDS[f.band][2],
+            d0 = (f.w0 - 1) * 7,
+            d1 = f.w1 * 7;
+          for (let i = 0; i < N; i++) {
+            const a = A[i],
+              b = B[i],
+              day = (a >>> 16) & 127,
+              hr = a >>> 23;
+            if (day < d0 || day >= d1 || hr < h0 || hr >= h1) continue;
+            const s = (b >>> 19) & 31;
+            if (f.store >= 0 && s !== f.store) continue;
+            if (f.city >= 0 && storeCity[s] !== f.city) continue;
+            const c = a & 65535,
+              g = U[c] & 1;
+            if (f.grp >= 0 && g !== f.grp) continue;
+            if (f.hour >= 0 && hr !== f.hour) continue;
+            const gm = (b & 524287) / 100,
+              n = hr < 4;
+            o.n++;
+            o.gmv += gm;
+            o.ref += R[i] / 100;
+            o.goods += 0.22 * (gm - D[i] / 100);
+            o.fee += n ? (g ? 0 : 25) : 15;
+            o.rider += META.rider[hr];
+            o.pack += 7;
+            if (n) o.sc += 2300 / META.sn[s * 112 + day];
+            if (b >>> 24 <= (n ? 15 : 10)) o.ot++;
+            if (++seen[c] === 1) o.cust++;
+            else if (seen[c] === 2) o.rep++;
+          }
+          o.cm = o.goods + o.fee - o.rider - o.pack - o.sc;
+          return o;
+        }
+        const MET = [
+          ["Margin per order", (o) => o.cm / o.n, (v) => inr(v, 2)],
+          ["Orders", (o) => o.n, int],
+          ["GMV", (o) => o.gmv, big],
+          ["AOV", (o) => o.gmv / o.n, (v) => inr(v)],
+          ["Repeat rate", (o) => (100 * o.rep) / o.cust, pc],
+          ["On-time %", (o) => (100 * o.ot) / o.n, pc],
+        ];
+        function lift(city, w0 = 9, w1 = 16) {
+          const x = new Uint16Array(42000);
+          for (let i = 0; i < N; i++) {
+            const a = A[i],
+              day = (a >>> 16) & 127;
+            if (a >>> 23 >= 4 || day < (w0 - 1) * 7 || day >= w1 * 7) continue;
+            x[a & 65535]++;
+          }
+          const q = [
+            [0, 0, 0],
+            [0, 0, 0],
+          ];
+          for (let c = 0; c < 42000; c++) {
+            if (city >= 0 && U[c] >> 1 !== city) continue;
+            const g = U[c] & 1;
+            q[g][0]++;
+            q[g][1] += x[c];
+            q[g][2] += x[c] * x[c];
+          }
+          const m = q.map((r) => r[1] / r[0]),
+            v = q.map((r, i) => (r[2] - r[0] * m[i] ** 2) / (r[0] - 1) / r[0]),
+            r = m[1] / m[0],
+            se = r * Math.sqrt(v[1] / m[1] ** 2 + v[0] / m[0] ** 2);
+          return {
+            free: m[1],
+            control: m[0],
+            l: 100 * (r - 1),
+            lo: 100 * (r - 1 - 1.96 * se),
+            hi: 100 * (r - 1 + 1.96 * se),
+          };
+        }
+        window.zippto = {
+          calc,
+          lift,
+          simulate: (s) => simulate(s),
+          PRE: () => PRE.map((p) => p[1]),
+          state: () => ({ ...st0, store }),
+        };
+        // ---- drawing
+        const tip = $("tip"),
+          show = (e, t) => {
+            tip.textContent = t;
+            tip.style.display = "block";
+            const w = tip.offsetWidth;
+            tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX + 14)) + "px";
+            tip.style.top =
+              (e.clientY + 16 + tip.offsetHeight > innerHeight
+                ? e.clientY - tip.offsetHeight - 10
+                : e.clientY + 16) + "px";
+          },
+          hide = () => (tip.style.display = "none");
+        function nice(lo, hi) {
+          if (lo === hi) {
+            hi = lo + 1;
+          }
+          const r = (hi - lo) / 4,
+            p = 10 ** Math.floor(Math.log10(r)),
+            k = [1, 2, 2.5, 5, 10].find((k) => k * p >= r) * p,
+            t = [];
+          for (let v = Math.floor(lo / k) * k; v <= hi + k * 0.999; v += k) t.push(+v.toFixed(6));
+          return t;
+        }
+        const sel = () => ({ ...st0, store, hour: -1 });
+        function kpis(o, d) {
+          const isN = st0.band === 1,
+            t = isN ? "Day" : "Night",
+            ok = d && d.n;
+          if (!o.n) {
+            $("k").innerHTML = "<p>No orders match these filters. Night delivery starts in week 9.</p>";
+            return;
+          }
+          const wk = [];
+          for (let w = st0.w0; w <= st0.w1; w++) wk.push(calc({ ...sel(), w0: w, w1: w }));
+          const sp = (i) =>
+            spark(
+              wk.map((q) => (q.n ? MET[i][1](q) : null)),
+              i === 0 ? "var(--s2)" : "var(--s1)",
+            );
+          $("k").innerHTML = [
+            ["Orders", int(o.n), `${int(o.cust)} customers`, 0, 1],
+            ["GMV", big(o.gmv), `${big(o.gmv - o.ref)} net of refunds`, 0, 2],
+            ...[3, 0, 4, 5].map((i) => [
+              MET[i][0],
+              MET[i][2](MET[i][1](o)),
+              ok ? `${t}: ${MET[i][2](MET[i][1](d))}` : "",
+              MET[i][1](o) < 0,
+              i,
+            ]),
+          ]
+            .map(
+              ([l, v, s, neg, i]) =>
+                `<div><span>${l}</span><strong class="${neg ? "neg" : ""}">${v}</strong><small>${s}</small>${sp(i)}</div>`,
+            )
+            .join("");
+        }
+        function trend() {
+          if ($("tr").clientWidth < 120) return;
+          const mi = +$("met").value,
+            m = MET[mi],
+            sp = $("spl").value,
+            f = sel(),
+            ser =
+              sp === "g"
+                ? [
+                    ["Free delivery", { grp: 1 }, "var(--free)"],
+                    ["Control", { grp: 0 }, "var(--ctl)"],
+                  ]
+                : sp === "c"
+                  ? C.map((c, i) => [c, { city: i }, COL[i]]).filter((_, i) => st0.city < 0 || st0.city === i)
+                  : [["Selection", {}, "var(--s1)"]];
+          const wk = [];
+          for (let w = st0.w0; w <= st0.w1; w++) wk.push(w);
+          const rows = ser.map(([n, x, c]) => ({
+            n,
+            c,
+            v: wk.map((w) => {
+              const o = calc({ ...f, ...x, w0: w, w1: w });
+              return o.n ? m[1](o) : null;
+            }),
+          }));
+          $("th").textContent = m[0] + " by week";
+          $("tl").innerHTML =
+            rows.length > 1
+              ? rows.map((r) => `<span><i style="background:${r.c}"></i>${r.n}</span>`).join("")
+              : "";
+          const s = $("tr"),
+            W = s.clientWidth,
+            H = 300,
+            L = 66,
+            Rr = 16,
+            T = 14,
+            Bm = 30,
+            all = rows.flatMap((r) => r.v).filter((v) => v != null);
+          if (!all.length) {
+            s.innerHTML = `<text x="0" y="40">No orders in this selection.</text>`;
+            return;
+          }
+          let lo = Math.min(...all),
+            hi = Math.max(...all);
+          if (mi === 1 || mi === 2) lo = 0;
+          if (mi === 0) {
+            lo = Math.min(lo, 0);
+            hi = Math.max(hi, 0);
+          }
+          const tk = nice(lo, hi);
+          lo = tk[0];
+          hi = tk.at(-1);
+          const X = (i) => (wk.length < 2 ? (L + W - Rr) / 2 : L + ((W - L - Rr) * i) / (wk.length - 1)),
+            Y = (v) => T + (H - T - Bm) * (1 - (v - lo) / (hi - lo)),
+            fm = (v) =>
+              mi === 2
+                ? big(v)
+                : mi === 0 || mi === 3
+                  ? inr(v, Number.isInteger(v) ? 0 : 1)
+                  : mi > 3
+                    ? +v.toFixed(1) + "%"
+                    : int(v);
+          const ev = Math.ceil(wk.length / Math.max(2, Math.floor((W - L) / 52)));
+          s.innerHTML =
+            tk
+              .map(
+                (v) =>
+                  `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 && lo < 0 ? "var(--mute)" : "var(--line)"}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fm(v)}</text>`,
+              )
+              .join("") +
+            wk
+              .map((w, i) =>
+                i % ev ? "" : `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">W${w}</text>`,
+              )
+              .join("") +
+            rows
+              .map((r) => {
+                let p = "",
+                  on = 0;
+                r.v.forEach((v, i) => {
+                  if (v == null) {
+                    on = 0;
+                    return;
+                  }
+                  p += (on ? "L" : "M") + X(i) + "," + Y(v);
+                  on = 1;
+                });
+                return (
+                  `<path d="${p}" fill="none" stroke="${r.c}" stroke-width="2" stroke-linejoin="round"/>` +
+                  r.v
+                    .map((v, i) =>
+                      v == null
+                        ? ""
+                        : `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${r.c}" stroke="var(--bg)" stroke-width="2"/>`,
+                    )
+                    .join("")
+                );
+              })
+              .join("") +
+            wk
+              .map(
+                (w, i) =>
+                  `<rect data-i="${i}" x="${X(i) - (W - L) / wk.length / 2}" y="0" width="${(W - L) / wk.length}" height="${H}" fill="transparent"/>`,
+              )
+              .join("");
+          s.querySelectorAll("rect").forEach((r) => {
+            r.onpointermove = (e) =>
+              show(
+                e,
+                `Week ${wk[r.dataset.i]}\n` +
+                  rows
+                    .map(
+                      (q) =>
+                        (rows.length > 1 ? q.n + ": " : "") +
+                        (q.v[r.dataset.i] == null ? "no orders" : m[2](q.v[r.dataset.i])),
+                    )
+                    .join("\n"),
+              );
+            r.onpointerleave = hide;
+          });
+        }
+        function water(o) {
+          if (!o.n) {
+            $("wf").innerHTML = "";
+            return;
+          }
+          const n = o.n,
+            st = [
+              ["Goods margin", o.goods / n],
+              ["Delivery fee", o.fee / n],
+              ["Rider", -o.rider / n],
+              ["Packaging", -o.pack / n],
+              ["Night store", -o.sc / n],
+            ];
+          let c = 0,
+            seg = st.map(([l, v]) => {
+              const a = c;
+              c += v;
+              return [l, v, Math.min(a, c), Math.max(a, c)];
+            });
+          seg.push(["Margin", c, Math.min(0, c), Math.max(0, c)]);
+          const lo = Math.min(...seg.map((s) => s[2]), 0),
+            hi = Math.max(...seg.map((s) => s[3])),
+            p = (v) => (100 * (v - lo)) / (hi - lo);
+          $("wf").style.setProperty("--z", p(0) + "%");
+          $("wf").innerHTML = seg
+            .map(
+              ([l, v, a, b], i) =>
+                `<div class="r"><span>${l}</span><span class="t"><i style="left:${p(a)}%;width:${Math.max(0.5, p(b) - p(a))}%;background:${i === 5 ? "var(--mark)" : v < 0 ? "var(--ctl)" : "var(--s1)"}${i === 5 ? ";outline:1px solid #0c2a33" : ""}"></i></span><span class="v ${i === 5 && v < 0 ? "neg" : ""}">${inr(v, 2)}</span></div>`,
+            )
+            .join("");
+        }
+        function drill() {
+          const f = sel(),
+            lv = store >= 0 ? 2 : st0.city >= 0 ? 1 : 0,
+            nightOnly = st0.band === 1 && st0.w0 >= 9 && st0.grp < 0,
+            nights = 7 * (st0.w1 - st0.w0 + 1);
+          let it;
+          if (lv === 0)
+            it = C.map((c, i) => [
+              c,
+              { city: i },
+              () => {
+                st0.city = i;
+                $("city").value = i;
+              },
+              nights * 4,
+            ]);
+          else if (lv === 1)
+            it = S.map((s, i) => [s, i])
+              .filter(([s]) => s.c === st0.city)
+              .map(([s, i]) => [
+                s.id,
+                { store: i },
+                () => {
+                  store = i;
+                },
+                nights,
+              ]);
+          else
+            it = Array.from({ length: 24 }, (_, h) => [
+              String(h).padStart(2, "0") + ":00",
+              { hour: h },
+              null,
+              nights,
+            ]);
+          $("d0").textContent = ["City", "Store", "Hour"][lv];
+          $("dsn").hidden = !nightOnly;
+          const rows = it.map(([l, x, g, q]) => [l, calc({ ...f, ...x }), g, q]).filter((r) => r[1].n);
+          $("db").innerHTML =
+            rows
+              .map(
+                ([l, o, g, q], i) =>
+                  `<tr><td>${g ? `<button data-i="${i}">${l}</button>` : l}</td><td class="o"><i style="width:${Math.max(2, (64 * o.n) / Math.max(...rows.map((r) => r[1].n)))}px"></i>${int(o.n)}</td><td>${big(o.gmv)}</td><td>${inr(o.gmv / o.n)}</td><td class="${o.cm < 0 ? "neg" : ""}">${inr(o.cm / o.n, 2)}</td><td class="${o.cm < 0 ? "neg" : ""}">${big(o.cm)}</td><td>${pc((100 * o.rep) / o.cust)}</td><td>${pc((100 * o.ot) / o.n)}</td>${nightOnly ? `<td>${(o.n / q).toFixed(1)}</td>` : ""}</tr>`,
+              )
+              .join("") || `<tr><td colspan="9">No orders in this selection.</td></tr>`;
+          $("db")
+            .querySelectorAll("button")
+            .forEach(
+              (b) =>
+                (b.onclick = () => {
+                  rows[b.dataset.i][2]();
+                  draw();
+                }),
+            );
+          $("dh").textContent = ["By city", "Stores in " + C[st0.city], "Hours at " + (S[store] || {}).id][
+            lv
+          ];
+          $("bc").innerHTML = lv
+            ? `<button id="b0">All cities</button>${lv > 1 ? `<button id="b1">${C[st0.city]}</button>` : ""}`
+            : "";
+          if (lv)
+            $("b0").onclick = () => {
+              st0.city = -1;
+              store = -1;
+              $("city").value = -1;
+              draw();
+            };
+          if (lv > 1)
+            $("b1").onclick = () => {
+              store = -1;
+              draw();
+            };
+          $("dn").textContent =
+            (lv < 2
+              ? `Select a ${["city", "store"][lv]} to go one level deeper; the whole page follows. `
+              : "") +
+            (lv === 1 && st0.band === 1 ? "Only 4 of the 7 stores in each city open at night." : "");
+        }
+        function exper() {
+          if ($("ex").clientWidth < 120) return;
+          const ls = [];
+          for (let w = 9; w <= 16; w++) ls.push(lift(st0.city, w, w));
+          const t = lift(st0.city),
+            s = $("ex"),
+            W = s.clientWidth,
+            H = 290,
+            L = 54,
+            Rr = 10,
+            T = 22,
+            Bm = 28,
+            tk = nice(Math.min(0, ...ls.map((l) => l.lo)), Math.max(...ls.map((l) => l.hi))),
+            lo = tk[0],
+            hi = tk.at(-1),
+            X = (i) => L + ((W - L - Rr) * (i + 0.5)) / 8,
+            Y = (v) => T + (H - T - Bm) * (1 - (v - lo) / (hi - lo));
+          s.innerHTML =
+            tk
+              .map(
+                (v) =>
+                  `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "var(--mute)" : "var(--line)"}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%</text>`,
+              )
+              .join("") +
+            ls
+              .map(
+                (l, i) =>
+                  `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(l.lo)}" y2="${Y(l.hi)}" stroke="var(--free)" stroke-width="2"/><circle cx="${X(i)}" cy="${Y(l.l)}" r="6" fill="var(--free)" stroke="var(--bg)" stroke-width="2"/><text x="${X(i)}" y="${H - 6}" text-anchor="middle">W${i + 9}</text>${i === 0 || i === 7 ? `<text x="${X(i)}" y="${Y(l.hi) - 7}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${Math.round(l.l) > 0 ? "+" : Math.round(l.l) < 0 ? "−" : ""}${Math.abs(l.l).toFixed(0)}%</text>` : ""}<rect data-i="${i}" x="${X(i) - (W - L) / 16}" y="0" width="${(W - L) / 8}" height="${H}" fill="transparent"/>`,
+              )
+              .join("");
+          s.querySelectorAll("rect").forEach((r) => {
+            const l = ls[r.dataset.i];
+            r.onpointermove = (e) =>
+              show(
+                e,
+                `Week ${+r.dataset.i + 9}\nLift ${l.l.toFixed(1)}% (${l.lo.toFixed(1)}% to ${l.hi.toFixed(1)}%)\nFree ${l.free.toFixed(4)} vs control ${l.control.toFixed(4)}`,
+              );
+            r.onpointerleave = hide;
+          });
+          $("eh").textContent =
+            "Free delivery vs control" + (st0.city < 0 ? ": the lift fades" : " in " + C[st0.city]);
+          $("et").innerHTML =
+            `Over all 8 weeks: <b>${t.free.toFixed(3)}</b> night orders per free-delivery user against <b>${t.control.toFixed(3)}</b> per control user, a lift of <b>${t.l.toFixed(1)}%</b> (${t.lo.toFixed(1)}% to ${t.hi.toFixed(1)}%).`;
+        }
+        // ---- simulator: control group = everyone pays ₹25, free group = everyone pays ₹0, scaled to all users
+        let base, sim;
+        const TODAY = { mix: true, fee: 25, keep: 50, full: false, open: [4, 4, 4, 4] },
+          PRE = [
+            ["Today", TODAY],
+            ["₹25 fee everywhere", { ...TODAY, mix: false }],
+            ["Recommended: fee on, two cities paused", { ...TODAY, mix: false, open: [4, 4, 0, 0] }],
+          ];
+        function prepare() {
+          const users = C.map(() => [0, 0]);
+          for (const u of U) users[u >> 1][u & 1]++;
+          base = C.map((_, i) => {
+            const n = users[i][0] + users[i][1],
+              arm = [0, 1].map((g) => {
+                const o = calc({ city: i, band: 1, w0: 9, w1: 16, grp: g, store: -1, hour: -1 }),
+                  disc = discount(i, g);
+                return {
+                  o: (o.n * n) / users[i][g],
+                  raw: o.n,
+                  goods: o.goods / o.n,
+                  extra: (0.78 * disc + o.ref) / o.n,
+                };
+              });
+            return arm;
+          });
+        }
+        function discount(city, g) {
+          let d = 0;
+          for (let i = 0; i < N; i++) {
+            const a = A[i],
+              day = (a >>> 16) & 127;
+            if (
+              a >>> 23 < 4 &&
+              day >= 56 &&
+              storeCity[(B[i] >>> 19) & 31] === city &&
+              (U[a & 65535] & 1) === g
+            )
+              d += D[i] / 100;
+          }
+          return d;
+        }
+        function simulate(s) {
+          const rows = base.map(([ctl, free], i) => {
+            const t = 1 - s.fee / 25,
+              mixN = ctl.raw + free.raw,
+              mix = (a, b) => (s.mix ? (a * ctl.raw + b * free.raw) / mixN : a + (b - a) * t);
+            let o = s.mix ? mixN : ctl.o + (free.o - ctl.o) * t;
+            const fee = s.mix ? (25 * ctl.raw) / mixN : s.fee,
+              open = s.open[i];
+            o *= open / 4 + (1 - open / 4) * (open ? s.keep / 100 : 0);
+            const per = mix(ctl.goods, free.goods) + fee - 65 - (s.full ? mix(ctl.extra, free.extra) : 0),
+              fixed = 2300 * 56 * open;
+            return {
+              open,
+              orders: o,
+              perNight: open ? o / 56 / open : 0,
+              need: 2300 / per,
+              profit: o * per - fixed,
+            };
+          });
+          return { rows, total: rows.reduce((a, r) => a + r.profit, 0) };
+        }
+        function skyline(R) {
+          const s = $("sky"),
+            W = s.clientWidth,
+            H = 300;
+          if (W < 200) return;
+          const slot = W / 4,
+            cols = W < 560 ? 6 : 9,
+            gap = W < 560 ? 3 : 5,
+            bw = Math.min(slot * 0.76, W < 560 ? 78 : 216),
+            ww = (bw - 14 - gap * (cols - 1)) / cols;
+          const most = Math.max(
+              ...R.rows.map((r) => (r.open ? Math.ceil(Math.max(r.need, r.perNight) / cols) : 0)),
+            ),
+            wh = Math.min(17, (H - 104) / Math.max(most, 6) - gap),
+            star = [
+              [0.06, 40],
+              [0.17, 18],
+              [0.3, 52],
+              [0.42, 22],
+              [0.55, 46],
+              [0.66, 14],
+              [0.76, 58],
+              [0.97, 30],
+            ];
+          let g =
+            star
+              .map(([x, y], i) => `<circle cx="${x * W}" cy="${y}" r="${i % 3 ? 1.3 : 2}" fill="#9fc0c4"/>`)
+              .join("") +
+            `<circle cx="${W * 0.9}" cy="44" r="22" fill="var(--moon)"/><circle cx="${W * 0.9 - 9}" cy="38" r="19" fill="var(--night)"/>`;
+          R.rows.forEach((r, i) => {
+            const x = slot * i + (slot - bw) / 2,
+              shop = 38,
+              need = r.open ? Math.round(r.need) : 0,
+              lit = Math.round(r.perNight),
+              n = r.open ? Math.max(need, lit) : cols * 4,
+              rows = Math.ceil(n / cols),
+              roof = H - shop - rows * (wh + gap) - gap - 4,
+              lose = r.profit < 0;
+            g += `<rect x="${x}" y="${roof}" width="${bw}" height="${H - roof}" fill="${r.open ? "#0a1f26" : "#102f38"}"/><rect x="${x - 4}" y="${roof - 5}" width="${bw + 8}" height="6" fill="#3b6974"/>`;
+            g +=
+              i % 2
+                ? `<path d="M${x + bw * 0.7} ${roof - 5}v-18h${bw * 0.16}v18z" fill="#24505c"/><rect x="${x + bw * 0.68}" y="${roof - 26}" width="${bw * 0.2}" height="4" fill="#3b6974"/>`
+                : `<path d="M${x + bw * 0.8} ${roof - 5}v-24M${x + bw * 0.8 - 9} ${roof - 23}h18M${x + bw * 0.8 - 6} ${roof - 17}h12" stroke="#3b6974" stroke-width="2.5" fill="none"/>`;
+            if (i === 0) {
+              const ox = x + bw * 0.3,
+                oy = roof - 5;
+              g += `<g><path d="M${ox - 10} ${oy - 22}l3 5q7-4 14 0l3-5q4 10 2 15q-2 7-12 7t-12-7q-2-5 2-15z" fill="#a9784c"/><path d="M${ox - 6} ${oy - 6}q6-7 12 0q-2 6-6 6t-6-6z" fill="#e8cda4"/><circle cx="${ox - 4}" cy="${oy - 13}" r="4" fill="#fff"/><circle cx="${ox + 4}" cy="${oy - 13}" r="4" fill="#fff"/><circle cx="${ox - 3.5}" cy="${oy - 13}" r="1.8" fill="#0c2a33"/><circle cx="${ox + 3.5}" cy="${oy - 13}" r="1.8" fill="#0c2a33"/><path d="M${ox - 1.8} ${oy - 10}h3.6l-1.8 3.4z" fill="#f2a600"/></g>`;
+            }
+            for (let k = 0; k < n; k++) {
+              const c = k % cols,
+                q = Math.floor(k / cols),
+                on = r.open && k < lit;
+              g += `<rect class="win" x="${x + 7 + c * (ww + gap)}" y="${H - shop - 6 - (q + 1) * (wh + gap) + gap}" width="${ww}" height="${wh}" rx="1.5" fill="${on ? (k >= need ? "var(--gain)" : "var(--lit)") : r.open ? "var(--dark-win)" : "#16404b"}"/>`;
+            }
+            const aw = bw / 8;
+            for (let k = 0; k < 8; k++)
+              g += `<path d="M${x + k * aw} ${H - shop}h${aw}v7a${aw / 2} ${aw / 2} 0 0 1 ${-aw} 0z" fill="${k % 2 ? "#eaf3f2" : r.open ? "#e2603f" : "#5b8792"}"/>`;
+            g += r.open
+              ? `<rect x="${x + bw * 0.12}" y="${H - 22}" width="${bw * 0.42}" height="16" fill="var(--lit)" opacity=".85"/><rect x="${x + bw * 0.64}" y="${H - 24}" width="${bw * 0.2}" height="24" fill="var(--lit)"/>`
+              : `<rect x="${x + bw * 0.1}" y="${H - 24}" width="${bw * 0.8}" height="24" fill="#3b6974"/><path d="M${x + bw * 0.1} ${H - 18}h${bw * 0.8}M${x + bw * 0.1} ${H - 12}h${bw * 0.8}M${x + bw * 0.1} ${H - 6}h${bw * 0.8}" stroke="#24505c" stroke-width="1.5"/>`;
+          });
+          s.innerHTML = g;
+          $("street").innerHTML = R.rows
+            .map(
+              (r, i) =>
+                `<button data-i="${i}" aria-label="Filter the dashboard to ${C[i]}"><b>${C[i]}</b>${r.open ? `<span>${r.perNight >= r.need ? `${Math.round(r.perNight)} orders, needs ${Math.round(r.need)}` : `${Math.round(r.perNight)} of ${Math.round(r.need)} orders`}</span><span class="r ${r.profit >= 0 ? "up" : ""}">${r.profit >= 0 ? "+" : ""}${big(r.profit)}</span>` : "<span>Nights paused</span><span>₹0</span>"}</button>`,
+            )
+            .join("");
+          $("street")
+            .querySelectorAll("button")
+            .forEach(
+              (b) =>
+                (b.onclick = () => {
+                  st0.city = +b.dataset.i;
+                  store = -1;
+                  $("city").value = st0.city;
+                  draw();
+                  $("f").scrollIntoView({ behavior: "smooth" });
+                }),
+            );
+        }
+        function play() {
+          const R = simulate(sim),
+            now = simulate(TODAY).total,
+            d = R.total - now;
+          skyline(R);
+          $("feeo").textContent = sim.mix ? "₹25 or free" : "₹" + sim.fee;
+          $("keepo").textContent = sim.keep + "%";
+          $("fee").value = sim.mix ? 12 : sim.fee;
+          $("keep").value = sim.keep;
+          $("full").checked = sim.full;
+          C.forEach((_, i) => ($("sh" + i).value = sim.open[i]));
+          const key = (s) =>
+            JSON.stringify([
+              s.mix,
+              s.mix ? 0 : s.fee,
+              s.full,
+              s.open,
+              s.open.some((o) => o > 0 && o < 4) ? s.keep : 0,
+            ]);
+          $("pre")
+            .querySelectorAll("button")
+            .forEach((b, i) => b.setAttribute("aria-pressed", key(PRE[i][1]) === key(sim)));
+          $("res").innerHTML =
+            `<p>Night margin over the 8 weeks</p><strong class="${R.total >= 0 ? "up" : ""}">${R.total >= 0 ? "+" : ""}${big(R.total)}</strong><p>${Math.abs(d) < 1 ? "This is what actually happened, by the cost sheet." : `${big(Math.abs(d))} ${d > 0 ? "better" : "worse"} than what actually happened. ${Math.round(R.rows.reduce((a, r) => a + r.orders, 0)).toLocaleString("en-IN")} orders.${R.rows.some((r) => r.perNight > r.need + 0.5) ? " Green windows are orders past break-even." : ""}`}</p>`;
+        }
+        function clock() {
+          const s = $("ck"),
+            W = s.clientWidth,
+            H = 330;
+          if (W < 120) return;
+          const f = sel(),
+            hs = Array.from({ length: 24 }, (_, h) => calc({ ...f, band: 0, hour: h })),
+            mx = Math.max(...hs.map((o) => o.n), 1),
+            cx = W / 2,
+            cy = H / 2,
+            r0 = 46,
+            r1 = Math.min(W, H) / 2 - 24,
+            P = (h, r) => {
+              const a = (h / 24) * 2 * Math.PI - Math.PI / 2;
+              return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+            };
+          let g = `<path d="M${P(0, r1 + 4)}A${r1 + 4} ${r1 + 4} 0 0 1 ${P(4, r1 + 4)}L${P(4, r0)}A${r0} ${r0} 0 0 0 ${P(0, r0)}z" fill="var(--plane)"/><circle cx="${cx}" cy="${cy}" r="${r0 - 4}" fill="none" stroke="var(--line)"/>`;
+          g +=
+            hs
+              .map((o, h) => {
+                if (!o.n) return "";
+                const r = r0 + ((r1 - r0) * o.n) / mx,
+                  [a, b] = [h + 0.06, h + 0.94];
+                return `<path data-h="${h}" d="M${P(a, r0)}L${P(a, r)}A${r} ${r} 0 0 1 ${P(b, r)}L${P(b, r0)}A${r0} ${r0} 0 0 0 ${P(a, r0)}z" fill="${o.cm < 0 ? "var(--s2)" : "var(--s1)"}"/>`;
+              })
+              .join("") +
+            [
+              [0, "12 AM"],
+              [6, "6 AM"],
+              [12, "12 PM"],
+              [18, "6 PM"],
+            ]
+              .map(([h, t]) => {
+                const [x, y] = P(h, r1 + 14);
+                return `<text x="${x}" y="${y + 4}" text-anchor="${h === 6 ? "start" : h === 18 ? "end" : "middle"}">${t}</text>`;
+              })
+              .join("") +
+            `<text x="${cx}" y="${cy - 2}" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:15px">${int(hs.reduce((a, o) => a + o.n, 0))}</text><text x="${cx}" y="${cy + 15}" text-anchor="middle">orders</text>`;
+          s.innerHTML = g;
+          s.querySelectorAll("path[data-h]").forEach((p) => {
+            const h = +p.dataset.h,
+              o = hs[h];
+            p.onpointermove = (e) =>
+              show(
+                e,
+                `${String(h).padStart(2, "0")}:00 to ${String(h + 1).padStart(2, "0")}:00\n${int(o.n)} orders\n${inr(o.cm / o.n, 2)} margin per order`,
+              );
+            p.onpointerleave = hide;
+          });
+        }
+        function spark(v, c) {
+          const p = v.map((y, i) => [i, y]).filter((q) => q[1] != null && isFinite(q[1]));
+          if (p.length < 2) return "";
+          const lo = Math.min(...p.map((q) => q[1])),
+            hi = Math.max(...p.map((q) => q[1])),
+            X = (i) => 2 + (96 * i) / (v.length - 1),
+            Y = (y) => 26 - (22 * (y - lo)) / (hi - lo || 1);
+          return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p.map((q) => X(q[0]) + "," + Y(q[1])).join(" ")}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+        }
+        function draw() {
+          const f = sel(),
+            o = calc(f),
+            d = st0.band === 0 ? null : st0.band === 1 ? calc({ ...f, band: 6 }) : calc({ ...f, band: 1 });
+          kpis(o, d);
+          trend();
+          water(o);
+          drill();
+          exper();
+          clock();
+        }
+        function controls() {
+          $("pre").innerHTML = PRE.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join("");
+          $("pre")
+            .querySelectorAll("button")
+            .forEach(
+              (b) =>
+                (b.onclick = () => {
+                  sim = structuredClone(PRE[b.dataset.i][1]);
+                  play();
+                }),
+            );
+          $("shops").innerHTML = C.map(
+            (c, i) =>
+              `<label for="sh${i}">${c}<select id="sh${i}">${[4, 3, 2, 1, 0].map((n) => `<option value="${n}">${n ? n + (n > 1 ? " stores" : " store") : "Paused"}</option>`).join("")}</select></label>`,
+          ).join("");
+          C.forEach(
+            (_, i) =>
+              ($("sh" + i).onchange = (e) => {
+                sim.open[i] = +e.target.value;
+                play();
+              }),
+          );
+          $("fee").oninput = (e) => {
+            sim.mix = false;
+            sim.fee = +e.target.value;
+            play();
+          };
+          $("keep").oninput = (e) => {
+            sim.keep = +e.target.value;
+            play();
+          };
+          $("full").onchange = (e) => {
+            sim.full = e.target.checked;
+            play();
+          };
+        }
+        async function boot() {
+          const bin = Uint8Array.from(atob($("data").textContent), (c) => c.charCodeAt(0)),
+            buf = await new Response(
+              new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip")),
+            ).arrayBuffer();
+          $("data").remove();
+          A = new Uint32Array(buf, 0, N);
+          B = new Uint32Array(buf, 4 * N, N);
+          R = new Uint32Array(buf, 8 * N, N);
+          D = new Uint16Array(buf, 12 * N, N);
+          U = new Uint8Array(buf, 14 * N, 42000);
+          $("city").innerHTML =
+            `<option value="-1">All cities</option>` +
+            C.map((c, i) => `<option value="${i}">${c}</option>`).join("");
+          $("band").innerHTML = BANDS.map((b, i) => `<option value="${i}">${b[0]}</option>`).join("");
+          const wo = Array.from(
+            { length: 16 },
+            (_, i) => `<option value="${i + 1}">Week ${i + 1}${i === 8 ? " (launch)" : ""}</option>`,
+          ).join("");
+          $("w0").innerHTML = wo;
+          $("w1").innerHTML = wo;
+          $("met").innerHTML = MET.map((m, i) => `<option value="${i}">${m[0]}</option>`).join("");
+          const put = () => {
+            for (const k in st0) $(k).value = st0[k];
+          };
+          put();
+          for (const k in st0)
+            $(k).onchange = () => {
+              st0[k] = +$(k).value;
+              if (k === "city") store = -1;
+              if (st0.w0 > st0.w1) {
+                if (k === "w0") st0.w1 = st0.w0;
+                else st0.w0 = st0.w1;
+                put();
+              }
+              draw();
+            };
+          $("reset").onclick = () => {
+            st0 = { city: -1, band: 1, w0: 9, w1: 16, grp: -1 };
+            store = -1;
+            $("met").value = 0;
+            $("spl").value = "n";
+            put();
+            draw();
+          };
+          $("met").onchange = $("spl").onchange = trend;
+          prepare();
+          sim = structuredClone(TODAY);
+          controls();
+          play();
+          draw();
+          window.zipptoReady = true;
+          const seenW = {},
+            ro = new ResizeObserver((es) => {
+              for (const e of es) {
+                const w = Math.round(e.contentRect.width);
+                if (w > 0 && seenW[e.target.id] !== w) {
+                  seenW[e.target.id] = w;
+                  requestAnimationFrame({ tr: trend, ex: exper, ck: clock, sky: play }[e.target.id]);
+                }
+              }
+            });
+          ro.observe($("tr"));
+          for (const id of ["ex", "ck", "sky"]) ro.observe($(id));
+        }
+        boot().catch((e) => {
+          $("k").innerHTML =
+            "<p>The dashboard needs a current version of Chrome, Edge, Safari or Firefox.</p>";
+          console.error(e);
+        });
+      }
+    </script>
+  </body>
+</html>
