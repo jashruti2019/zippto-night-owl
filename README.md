@@ -8,12 +8,12 @@
 
 ## Links
 
-| What | Where |
-|---|---|
-| Live dashboard and ask-the-data chat | ADD_STREAMLIT_LINK |
-| Report (PDF) | [docs/report.pdf](docs/report.pdf) |
-| CFO memo, 1 page | [docs/cfo_memo.pdf](docs/cfo_memo.pdf) |
-| Answer table with queries | [outputs/answer_table.md](outputs/answer_table.md) |
+| What                                 | Where                                                          |
+| ------------------------------------ | -------------------------------------------------------------- |
+| Live dashboard and ask-the-data chat | https://zippto-night-owl-aagdm3gducfruana9azpkd.streamlit.app/ |
+| Report (PDF)                         | [docs/report.pdf](docs/report.pdf)                             |
+| CFO memo, 1 page                     | [docs/cfo_memo.pdf](docs/cfo_memo.pdf)                         |
+| Answer table with queries            | [outputs/answer_table.md](outputs/answer_table.md)             |
 
 ## How to read the picture
 
@@ -21,16 +21,16 @@ Each building is a city's average night store. One window is one order a night. 
 
 ## Where each requirement is met
 
-| Requirement | File |
-|---|---|
-| M1 Data quality | `sql/01_clean.sql`, `outputs/data_quality_log.csv`, `outputs/cleaning_waterfall.csv`, report section 1 |
-| M2 Unit economics | `sql/02_margin.sql`, `outputs/unit_economics_*.csv`, report section 2 |
-| M3 The 12 questions | `sql/questions/q01.sql` to `q12.sql`, `outputs/answer_table.md` |
-| M4 Experiment | `experiment()` in `src/analysis.py`, `outputs/experiment_*.csv`, report section 4 |
-| M5 Dashboard | `streamlit_app.py`, `docs/index.html` (source: `src/dashboard_template.html`) |
-| M6 CFO memo | `docs/cfo_memo.pdf` |
-| M7 AI judgment | Report section 6 |
-| Bonus | Daytime spillover, 4-week forecast and 2-store option in report section 7. Chat in `ask_data.py`, its page design in `ask_view.py` |
+| Requirement         | File                                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Data quality     | `sql/01_clean.sql`, `outputs/data_quality_log.csv`, `outputs/cleaning_waterfall.csv`, report section 1                             |
+| M2 Unit economics   | `sql/02_margin.sql`, `outputs/unit_economics_*.csv`, report section 2                                                              |
+| M3 The 12 questions | `sql/questions/q01.sql` to `q12.sql`, `outputs/answer_table.md`                                                                    |
+| M4 Experiment       | `experiment()` in `src/analysis.py`, `outputs/experiment_*.csv`, report section 4                                                  |
+| M5 Dashboard        | `streamlit_app.py`, `docs/index.html` (source: `src/dashboard_template.html`)                                                      |
+| M6 CFO memo         | `docs/cfo_memo.pdf`                                                                                                                |
+| M7 AI judgment      | Report section 6                                                                                                                   |
+| Bonus               | Daytime spillover, 4-week forecast and 2-store option in report section 7. Chat in `ask_data.py`, its page design in `ask_view.py` |
 
 ## Run it
 
